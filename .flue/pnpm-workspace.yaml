@@ -17,3 +17,4 @@ allowBuilds:
   protobufjs: false
 
 saveExact: true
+trustLockfile: true
