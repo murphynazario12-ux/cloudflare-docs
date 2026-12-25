@@ -7,7 +7,7 @@ products:
   - workers
 ---
 
-import { Type, MetaInfo, Render } from "~/components";
+import { Type, MetaInfo, Render, TypeScriptExample } from "~/components";
 
 The [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request/Request) interface represents an HTTP request and is part of the [Fetch API](/workers/runtime-apis/fetch/).
 
@@ -119,6 +119,7 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 * `cacheKey` <Type text="string" /> <MetaInfo text="optional" />
 
   * A request’s cache key is what determines if two requests are the same for caching purposes. If a request has the same cache key as some previous request, then Cloudflare can serve the same cached response for both.
+  * On outgoing `fetch()` subrequests, custom `cacheKey` overrides require an Enterprise plan (refer to [Cache Keys](/cache/how-to/cache-keys/)). On [Workers Cache](/workers/cache/cache-keys/) subrequests through `ctx.exports`, `cf.cacheKey` is available on all plans.
 
 * `cacheTags` Array\<string> optional
 
@@ -133,9 +134,17 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
   * This option is a version of the `cacheTtl` feature which chooses a TTL based on the response’s status code. If the response to this request has a status code that matches, Cloudflare will cache for the instructed time and override cache instructives sent by the origin. For example: `{ "200-299": 86400, "404": 1, "500-599": 0 }`. The value can be any integer, including zero and negative integers. A value of `0` indicates that the cache asset expires immediately. Any negative value instructs Cloudflare not to cache at all. This option applies to `GET` and `HEAD` request methods only.
 
+* `originRangeRequests` <Type text="string" /> <MetaInfo text="optional" />
+
+  * Turns [Origin Range Requests](/cache/how-to/cache-rules/settings/#origin-range-requests) on or off for a single `fetch()` request. The possible values are `on` and `off`. If both `cf.originRangeRequests` and a Cache Rule set Origin Range Requests, `cf.originRangeRequests` takes precedence for this subrequest. On Enterprise plans, requests that use Origin Range Requests have a default [cacheable size limit](/cache/concepts/default-cache-behavior/#cacheable-size-limits) of 200 GB. Cloudflare ignores `originRangeRequests` when you fetch a hostname on another Cloudflare zone.
+
 * `vary` <Type text="RequestInitCfPropertiesVary" /> <MetaInfo text="optional" />
 
   * Controls how Cloudflare caches origin responses with a `Vary` header for a single `fetch()` request. If both `cf.vary` and [Cache Rules Vary](/cache/how-to/cache-rules/settings/#vary) apply, `cf.vary` takes precedence for this subrequest.
+
+* `grpcWeb` <Type text="string" /> <MetaInfo text="optional" />
+
+  * Controls whether Cloudflare converts an outbound gRPC-Web request to native gRPC. Refer to [The `cf.grpcWeb` property](#the-cfgrpcweb-property).
 
 * `image` Object | null optional
 
@@ -158,6 +167,23 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
   * Enables or disables [WebP](https://blog.cloudflare.com/a-very-webp-new-year-from-cloudflare/) image format in [Polish](/images/polish/).
 
 
+
+#### The `cf.grpcWeb` property
+
+Use `cf.grpcWeb` to control whether Cloudflare converts an outbound gRPC-Web request to native gRPC:
+
+| Value | Behavior |
+| --- | --- |
+| `"passthrough"` | Send the request as gRPC-Web, unless the Worker is handling an incoming native gRPC request. |
+| `"convert"` | Convert the gRPC-Web request to native gRPC over HTTP/2 and convert the response back to gRPC-Web for the Worker. |
+
+For a Worker handling an ordinary HTTP request, the default is `"passthrough"`. The [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) changes the default to `"convert"`. An explicit `cf.grpcWeb` value takes precedence over the flag.
+
+:::note
+When a Worker handles an incoming native gRPC request, Cloudflare automatically converts its outgoing gRPC-Web subrequests to native gRPC, even if you set `cf.grpcWeb` to `"passthrough"`. This does not affect subrequests with other content types, such as `application/json`.
+:::
+
+This option does not encode JSON or Protocol Buffers messages. Use a gRPC-Web client to construct the request, as shown in [Call a gRPC service](/workers/runtime-apis/grpc/#call-a-grpc-service).
 
 #### The `cf.vary` property
 
@@ -519,6 +545,38 @@ Using any other type of `ReadableStream` as the body of a request will result in
 
 ***
 
+## Modify an incoming `Request`
+
+An incoming `Request` has immutable headers. Calling `request.headers.set()` or `request.headers.delete()` directly on it throws a `TypeError`.
+
+Choose how to construct the new request based on what you want to keep:
+
+- **Keep the URL:** Use `new Request(request)` to create a request with mutable headers. The new request takes over the original body stream, if present.
+- **Change the URL and keep the request's settings:** Use `new Request(url, request)` to copy the method, headers, redirect mode, `cache` mode, and `cf` properties. Both requests share the same body stream, if present.
+- **Change the URL and choose what to forward:** Use a URL string and a plain `RequestInit` object. Set the options you want explicitly. The new request does not inherit `cf` or `cache` from the original.
+
+When you build a `RequestInit` object, use `new Headers(request.headers)` if you want to copy and edit the incoming headers. That copies HTTP cache headers such as `Cache-Control` too. Omit `body` for `GET` and `HEAD` requests.
+
+Construct the new request before reading the original body. This example forwards a request to your API origin and adds the original host as a header:
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+export default {
+	async fetch(request): Promise<Response> {
+		const originalUrl = new URL(request.url);
+		const targetUrl = new URL(originalUrl);
+		targetUrl.hostname = "api.example.com";
+
+		const forwardedRequest = new Request(targetUrl.toString(), request);
+		forwardedRequest.headers.set("X-Forwarded-Host", originalUrl.host);
+		return fetch(forwardedRequest);
+	},
+} satisfies ExportedHandler;
+```
+</TypeScriptExample>
+
+***
+
 ## Differences
 
 The Workers implementation of the `Request` interface includes several extensions to the web standard `Request` API. These differences are intentional and provide additional functionality specific to the Workers runtime.
@@ -537,7 +595,7 @@ The `headers` property returns a Workers-specific [`Headers`](/workers/runtime-a
 
 ### Immutability
 
-Incoming `Request` objects passed to the [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) are immutable. To modify properties of an incoming request, you must create a new `Request` object.
+The [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) receives an immutable `Request`. To change its properties or headers, [create a new `Request`](#modify-an-incoming-request).
 
 ### Redirect handling
 

@@ -30,6 +30,21 @@
 		"parent": ["Manage account", "Configurations"]
 	},
 	{
+		"deeplink": "/?to=/:account/settings/api-tokens",
+		"name": "Account API tokens",
+		"parent": ["Manage account", "Settings", "Access management"]
+	},
+	{
+		"deeplink": "/?to=/:account/settings/profile/api-tokens",
+		"name": "API tokens",
+		"parent": ["Settings", "User settings", "API credentials"]
+	},
+	{
+		"deeplink": "/?to=/:account/settings/profile/api-keys",
+		"name": "API keys",
+		"parent": ["Settings", "User settings", "API credentials"]
+	},
+	{
 		"deeplink": "/?to=/:account/tunnels",
 		"name": "Tunnels",
 		"parent": ["Networking"]
@@ -188,5 +203,15 @@
 		"deeplink": "/?to=/:account/:zone/analytics/logs/configuration",
 		"name": "Logpush configuration",
 		"parent": ["Observability", "Export", "Logpush"]
+	},
+	{
+		"deeplink": "/?to=/:account/application-security/botbase/directory",
+		"name": "BotBase",
+		"parent": ["Application security"]
+	},
+	{
+		"deeplink": "/?to=/:account/application-security/botbase/form",
+		"name": "Submission form",
+		"parent": ["Application security", "BotBase"]
 	}
 ]

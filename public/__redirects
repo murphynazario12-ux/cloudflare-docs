@@ -133,6 +133,7 @@
 /markdown.zip /llms-full.txt 301
 
 # changelog
+/changelog/index.xml /changelog/rss/index.xml 301
 /changelog/rss.xml /changelog/rss/index.xml 301
 /changelog/product/cloudflare-challenges/ /changelog/product/bots/ 301
 /changelog/rss/cloudflare-challenges.xml /changelog/rss/bots.xml 301
@@ -494,6 +495,7 @@
 /analytics/dashboards/ /analytics/custom-dashboards/ 301
 /analytics/analytics-integrations/looker/ /analytics/analytics-integrations/ 301
 /analytics/network-analytics/reference/network-analytics-v1/ /analytics/graphql-api/migration-guides/network-analytics-v2/ 301
+/changelog/post/2026-12-17-jwt-discovery/ /changelog/post/2026-12-18-jwt-discovery/ 301
 
 # web analytics permalink for beacon endpoint error message
 /web-analytics/faq/405-error/ /web-analytics/faq/#why-am-i-getting-a-405-method-not-allowed-error-from-cdn-cgirum 301
@@ -822,7 +824,8 @@
 /tunnel/advanced/local-management/configuration-file/ /tunnel/features/locally-managed-tunnels/configuration-file/ 301
 /tunnel/advanced/local-management/local-tunnel-terms/ /tunnel/features/locally-managed-tunnels/local-tunnel-terms/ 301
 /tunnel/advanced/local-management/tunnel-permissions/ /tunnel/features/locally-managed-tunnels/tunnel-permissions/ 301
-/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ 301
+/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
+/tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
 /tunnel/advanced/local-management/as-a-service/ /tunnel/features/locally-managed-tunnels/as-a-service/ 301
 /tunnel/advanced/local-management/as-a-service/linux/ /tunnel/features/locally-managed-tunnels/as-a-service/linux/ 301
 /tunnel/advanced/local-management/as-a-service/macos/ /tunnel/features/locally-managed-tunnels/as-a-service/macos/ 301
@@ -2628,6 +2631,7 @@
 /workers/wrangler/workers-kv/ /kv/ 301
 /workers/databases/native-integrations/momento/ /workers/configuration/integrations/momento/ 301
 /workers/databases/connect-to-postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/workers/examples/grpc/ /workers/runtime-apis/grpc/ 301
 /workers/runtime-apis/websockets/use-websockets/ /workers/examples/websockets/ 301
 /workers/runtime-apis/websockets/websockets/ /workers/runtime-apis/websockets/ 301
 /workers/learning/continuous-integration/ /workers/ci-cd/ 301
@@ -2642,6 +2646,7 @@
 /workers/configuration/previews/ /workers/versions-and-deployments/version-urls/ 301
 /workers/versions-and-deployments/preview-urls/ /workers/versions-and-deployments/version-urls/ 301
 /workers/configuration/versions-and-deployments/ /workers/versions-and-deployments/ 301
+/workers/configuration/compatibility-flags/new-module-registry/ /workers/configuration/compatibility-flags/#new-module-registry 301
 /workers/configuration/versions-and-deployments/gradual-deployments/ /workers/versions-and-deployments/gradual-deployments/ 301
 /workers/configuration/versions-and-deployments/version-overrides/ /workers/versions-and-deployments/version-overrides/ 301
 /workers/configuration/versions-and-deployments/rollbacks/ /workers/versions-and-deployments/rollbacks/ 301
