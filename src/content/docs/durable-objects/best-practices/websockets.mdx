@@ -15,6 +15,7 @@ import {
 	Type,
 	WranglerConfig,
 	TypeScriptExample,
+	Render,
 } from "~/components";
 
 Durable Objects can act as WebSocket servers that connect thousands of clients per instance. You can also use WebSockets as a client to connect to other servers or Durable Objects.
@@ -43,6 +44,16 @@ The Hibernation WebSocket API reduces costs by allowing Durable Objects to sleep
 - Clients remain connected while the Durable Object is not in memory
 - [Billable Duration (GB-s) charges](/durable-objects/platform/pricing/) do not accrue during hibernation
 - When a message arrives, the Durable Object wakes up automatically
+
+## Handle disconnects
+
+<Render file="websocket-disconnections" product="workers" />
+
+### Durable Object sessions
+
+Restore session state from [Durable Object storage](/durable-objects/api/sqlite-storage-api/) after reconnecting. [WebSocket attachments](#websocketserializeattachment) are lost when the connection closes.
+
+If your application tracks online users, use heartbeats to refresh a presence deadline and mark users offline when that deadline expires. Close callbacks can remove presence immediately when a disconnect is detected.
 
 ## Durable Objects Hibernation WebSocket API
 
@@ -180,9 +191,9 @@ from js import WebSocketPair
 # Durable Object
 
 class WebSocketHibernationServer(DurableObject):
-def **init**(self, state, env):
-super().**init**(state, env)
-self.ctx = state
+    def __init__(self, state, env):
+        super().__init__(state, env)
+        self.ctx = state
 
     async def fetch(self, request):
         # Creates two ends of a WebSocket connection.
@@ -524,18 +535,20 @@ from workers import Response, WorkerEntrypoint
 # Worker
 
 class Default(WorkerEntrypoint):
-async def fetch(self, request):
-if request.method == "GET" and request.url.endswith("/websocket"): # Expect to receive a WebSocket Upgrade request. # If there is one, accept the request and return a WebSocket Response.
-upgrade_header = request.headers.get("Upgrade")
-if not upgrade_header or upgrade_header != "websocket":
-return Response(
-None,
-status=426,
-status_text="Durable Object expected Upgrade: websocket",
-headers={
-"Content-Type": "text/plain",
-},
-)
+    async def fetch(self, request):
+        if request.method == "GET" and request.url.endswith("/websocket"):
+            # Expect to receive a WebSocket Upgrade request.
+            # If there is one, accept the request and return a WebSocket Response.
+            upgrade_header = request.headers.get("Upgrade")
+            if not upgrade_header or upgrade_header != "websocket":
+                return Response(
+                    None,
+                    status=426,
+                    status_text="Durable Object expected Upgrade: websocket",
+                    headers={
+                        "Content-Type": "text/plain",
+                    },
+                )
 
             # This example will refer to a single Durable Object instance, since the name "foo" is
             # hardcoded
@@ -673,9 +686,9 @@ from pyodide.ffi import create_proxy
 # Durable Object
 
 class WebSocketServer(DurableObject):
-def **init**(self, ctx, env):
-super().**init**(ctx, env)
-self.currently_connected_websockets = 0
+    def __init__(self, ctx, env):
+        super().__init__(ctx, env)
+        self.currently_connected_websockets = 0
 
     async def fetch(self, request):
         # Creates two ends of a WebSocket connection.

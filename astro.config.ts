@@ -17,12 +17,18 @@ import { isDisallowedByRobots } from "./src/util/robots";
 // without the full set, off-pilot pages fell back to the whole configured list.
 async function autogenSections() {
 	const dirs = await readdir("./src/content/docs/", { withFileTypes: true });
-	return dirs
-		.filter((entry) => entry.isDirectory() && entry.name !== "agent-setup")
-		.map((entry) => ({
-			label: entry.name,
-			items: [{ autogenerate: { directory: entry.name, collapsed: true } }],
-		}));
+	return (
+		dirs
+			.filter((entry) => entry.isDirectory() && entry.name !== "agent-setup")
+			// Sort deterministically: Linux ext4 `readdir()` order varies across fresh
+			// CI checkouts, which changes `virtual:nimbus/config` and invalidates
+			// Astro's incremental-build dependency hash for every route that imports it.
+			.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+			.map((entry) => ({
+				label: entry.name,
+				items: [{ autogenerate: { directory: entry.name, collapsed: true } }],
+			}))
+	);
 }
 
 async function getExternalLinkPaths(dir: string): Promise<Set<string>> {
@@ -78,6 +84,14 @@ const nimbusConfig = defineNimbusConfig({
 	github: "https://github.com/cloudflare/cloudflare-docs",
 	editPattern:
 		"https://github.com/cloudflare/cloudflare-docs/edit/production/{path}",
+	apiReferences: [
+		{
+			collection: "api",
+			manifest:
+				"https://developers.cloudflare.com/api/nimbus-api/coordinates.json",
+			origin: "https://developers.cloudflare.com/api",
+		},
+	],
 	socialImage: "/og-docs.png",
 	socialImageAlt: "Cloudflare Docs",
 	// "custom" renders the search UI slot but skips the built-in Pagefind index;

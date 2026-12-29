@@ -14,6 +14,7 @@ The `cf1:network` selector uses your account's default virtual network. Your Wor
 
 ## Prerequisites
 
+- Credentials with [Connectivity Directory Admin](/workers-vpc/api/#required-roles) on the Worker's account
 - A [Cloudflare Mesh](/mesh/) node connected to your private network
 - Private services running behind your Mesh node (for example, an internal API, database, or web application)
 
@@ -99,7 +100,10 @@ const REDIS_PORT = 6379;
 export default {
 	async fetch(request, env, ctx) {
 		try {
-			const socket = await env.MESH.connect(`${REDIS_IP}:${REDIS_PORT}`);
+			const socket = env.MESH.connect(`${REDIS_IP}:${REDIS_PORT}`);
+
+			// Rejects if the VPC Network cannot connect to the target
+			await socket.opened;
 
 			const writer = socket.writable.getWriter();
 			await writer.write(new TextEncoder().encode("PING\r\n"));
@@ -107,7 +111,7 @@ export default {
 
 			return new Response(socket.readable);
 		} catch (error) {
-			// connect() throws if the VPC Network cannot connect to the target
+			// The VPC Network could not connect to the target
 			return new Response("Service unavailable", { status: 503 });
 		}
 	},

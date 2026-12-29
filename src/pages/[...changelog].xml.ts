@@ -18,30 +18,43 @@ import type { APIRoute } from "astro";
 import { slug } from "github-slugger";
 import { config } from "virtual:nimbus/config";
 import { entryToString } from "~/util/container";
+import { digestData, linkedReleaseNotesDocs } from "~/util/incremental-cache";
 import { renderMarkdown } from "~/util/markdown";
-import { absolutizeUrls, dropDarkImages } from "~/util/rss";
+import { absolutizeUrls, atomSelfLink, dropDarkImages } from "~/util/rss";
 
 export const prerender = true;
 
 export async function getStaticPaths() {
-	const releaseNotes = await getCollection("docs", (entry) => {
-		return (
-			entry.data.pcx_content_type === "changelog" &&
-			Boolean(entry.data.release_notes_file_name)
-		);
-	});
+	const [docs, allReleaseNotes] = await Promise.all([
+		getCollection("docs"),
+		getCollection("release-notes"),
+	]);
+	const docsById = new Map(docs.map((entry) => [entry.id, entry]));
+	const releaseNotesById = new Map(
+		allReleaseNotes.map((entry) => [entry.id, entry]),
+	);
 
-	return releaseNotes.map((entry) => {
-		return {
-			params: {
-				changelog: entry.id + `/index`,
-			},
-			props: {
-				entry,
-			},
-			cacheKey: String(entry.digest),
-		};
-	});
+	return docs
+		.filter(
+			(entry) =>
+				entry.data.pcx_content_type === "changelog" &&
+				Boolean(entry.data.release_notes_file_name),
+		)
+		.map((entry) => {
+			const matching = (entry.data.release_notes_file_name ?? [])
+				.map((id) => releaseNotesById.get(id))
+				.filter((rn): rn is NonNullable<typeof rn> => rn !== undefined);
+			const linkedDocs = linkedReleaseNotesDocs(matching, docsById);
+			return {
+				params: {
+					changelog: entry.id + `/index`,
+				},
+				props: {
+					entry,
+				},
+				cacheKey: digestData([entry, ...matching, ...linkedDocs]),
+			};
+		});
 }
 
 export const GET: APIRoute = async (context) => {
@@ -124,10 +137,14 @@ export const GET: APIRoute = async (context) => {
 		description: `Updates to ${rssName}`,
 		site,
 		trailingSlash: false,
+		...atomSelfLink(`/${entry.id}/index.xml`),
 		items: entries.map((entry) => {
 			return {
 				title: `${entry.product} - ${entry.title ?? entry.date}${entry.deprecated ? " (Deprecated)" : ""}`,
-				description: absolutizeUrls(renderMarkdown(entry.description ?? "")),
+				description: absolutizeUrls(
+					renderMarkdown(entry.description ?? ""),
+					site.href,
+				),
 				pubDate: new Date(entry.date),
 				link: entry.link,
 			};
